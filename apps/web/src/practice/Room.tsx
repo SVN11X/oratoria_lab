@@ -118,7 +118,7 @@ export function Room({
     [showSources, setShowSources] = useState(false),
     [transcribing, setTranscribing] = useState(false),
     [progress, setProgress] = useState({ asked: 0, total: config.questions }),
-    [engines, setEngines] = useState({ stt: '', tts: '', llm: '' }),
+    [engines, setEngines] = useState({ stt: '', sttModel: '', tts: '', llm: '' }),
     [stats, setStats] = useState({ wpm: null as number | null, fillers: 0 });
   const engine = useRef<ConversationEngine | null>(null),
     sensors = useRef<MediaSensors | TextSensors | null>(null),
@@ -144,7 +144,7 @@ export function Room({
     created = useRef(new Date().toISOString()),
     retrieverChunks = useRef<RetrievedChunk[]>([]),
     warningsRef = useRef<string[]>([]),
-    enginesRef = useRef({ stt: '', tts: '', llm: '' }),
+    enginesRef = useRef({ stt: '', sttModel: '', tts: '', llm: '' }),
     docNames = useRef<string[]>([]),
     finished = useRef(false);
   const target = config.openingMinutes * 60;
@@ -256,7 +256,7 @@ export function Room({
       go('exposicion');
     }
   }
-  async function finishAnswer() {
+  async function finishAnswer(forceReview = false) {
     const a = asking.current,
       e = engine.current,
       s = sensors.current;
@@ -285,6 +285,10 @@ export function Room({
         setTranscribing(!stt.current.live);
         await stt.current.flush();
         telemetry.current.add('transcriptionMs', performance.now() - transcriptionAt);
+        const measured = stt.current.takeMetrics?.();
+        if (measured)
+          for (const key of ['recognitionMs', 'recognitionQueueMs', 'recognitionAudioMs'] as const)
+            telemetry.current.add(key, measured[key]);
       }
       setTranscribing(false);
       const text = pendingReview
@@ -299,10 +303,15 @@ export function Room({
             .filter(Boolean)
             .join(' ');
       const quality = transcriptQuality(text);
-      if (quality.review && !confirmTranscript) {
+      const requestedReview = !pendingReview && !!stt.current && (ai.reviewTranscripts || forceReview);
+      if ((quality.review && !confirmTranscript) || requestedReview) {
         if (!pendingReview)
           reviewRef.current = { original: text, endedAt, startedAt, openedAt: performance.now() };
-        setReview(quality.reason);
+        setReview(
+          quality.review
+            ? quality.reason
+            : 'Comprueba que el texto reproduce tu respuesta antes de enviarlo.',
+        );
         setTyped(text);
         typedRef.current = text;
         s.pause();
@@ -506,6 +515,7 @@ export function Room({
         llm: snapshot.llmModel,
         evaluator: evaluation.evaluatorModel,
         stt: enginesRef.current.stt,
+        sttModel: enginesRef.current.sttModel,
         tts: enginesRef.current.tts,
         vision: report.cameraUsed,
       },
@@ -572,6 +582,7 @@ export function Room({
                     if (alive.current) setInterim(text);
                   },
                   onError: (m) => warn(m),
+                  onNotice: (m) => warn(m),
                   onBusy: (b) => alive.current && setTranscribing(b),
                 },
                 clock,
@@ -615,6 +626,7 @@ export function Room({
         const llm = llmFor('conversacion');
         enginesRef.current = {
           stt: recognizer ? recognizer.id : 'escrito',
+          sttModel: recognizer?.model ?? recognizer?.id ?? '',
           tts: t.id,
           llm: llm?.model ?? '',
         };
@@ -982,6 +994,11 @@ export function Room({
                 </button>
               </>
             )}
+            {stage === 'respuesta' && !!stt.current && !review && !ai.reviewTranscripts && (
+              <button className="button secondary" disabled={paused} onClick={() => void finishAnswer(true)}>
+                Revisar mi respuesta
+              </button>
+            )}
             {userTurn && !review && (
               <button className="button secondary" onClick={togglePause}>
                 {paused ? <Play size={16} /> : <Pause size={16} />} {paused ? 'Continuar' : 'Pausar'}
@@ -1098,7 +1115,7 @@ export function Room({
                 </LiveItem>
               )}
             </div>
-            {stt.current?.live && (interim || lastFinal) && (
+            {!!stt.current && (interim || lastFinal) && (
               <p className="live-caption">
                 <span>Lo que reconoce la app:</span> {interim || lastFinal}
               </p>
@@ -1110,6 +1127,7 @@ export function Room({
         <section className="panel" aria-label="Motores en uso">
           <p className="caption">
             Voz: {TTS_TEXT[engines.tts] ?? '—'} · Reconocimiento: {STT_TEXT[engines.stt] ?? '—'} ·
+            {engines.stt === 'servidor' && <> Modelo STT: {engines.sttModel} · </>}
             Interlocutores: {engines.llm ? `modelo ${engines.llm}` : 'reglas del motor'}
             {ai.useLlm && !engines.llm ? ' (sin modelo asignado)' : ''}
           </p>

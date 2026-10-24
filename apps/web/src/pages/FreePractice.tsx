@@ -23,7 +23,7 @@ import { store } from '@oratoria/storage';
 import { downloadBlob, safeFilename } from '@oratoria/export';
 import { PageHead, Alert, Metric, AudioPlayer, Confirm, Chart } from '../components';
 import { useRecorder } from '../useRecorder';
-import { processAudio, WhisperTranscriber } from '../services';
+import { processAudio, WhisperTranscriber, ServerTranscriber } from '../services';
 import { usePreferences, useSessions } from '../state';
 import { useAi } from '../ai/settings';
 import { llmFor } from '../ai/llm';
@@ -86,7 +86,7 @@ export function FreePractice({ mode }: { mode: 'record' | 'import' }) {
   const recording = recorder.mode !== 'idle';
   useEffect(() => {
     mounted.current = true;
-    void bestWhisper(ai.stt).then((id) => mounted.current && setWhisperModel(id));
+    if (ai.stt !== 'servidor') void bestWhisper(ai.stt).then((id) => mounted.current && setWhisperModel(id));
     const guard = (e: BeforeUnloadEvent) => {
       if (recording || blob) e.preventDefault();
     };
@@ -161,19 +161,21 @@ export function FreePractice({ mode }: { mode: 'record' | 'import' }) {
     }
   }
   async function transcribe() {
-    if (!pcm || !whisperModel) return;
-    setBusy(`Transcribiendo con ${managed(whisperModel)?.name ?? 'Whisper'} en tu equipo…`);
+    if (!pcm || (ai.stt !== 'servidor' && !whisperModel)) return;
+    setBusy('Preparando la transcripción…');
     setError('');
     abort.current = new AbortController();
     try {
-      const t = await new WhisperTranscriber(whisperModel).transcribe(
+      const transcriber =
+        ai.stt === 'servidor' ? new ServerTranscriber(ai.sttServer) : new WhisperTranscriber(whisperModel!);
+      const t = await transcriber.transcribe(
         pcm,
         'es',
         abort.current.signal,
         (p) => mounted.current && setBusy(p.message),
       );
       if (!t.segments.some((s) => s.text.trim()))
-        throw new Error('Whisper no reconoció texto. Escucha el audio y escribe la transcripción.');
+        throw new Error('El reconocedor no devolvió texto. Escucha el audio y escribe la transcripción.');
       if (mounted.current) setTranscript(t);
     } catch (e) {
       if (mounted.current) setError(errorMessage(e));
@@ -580,13 +582,14 @@ export function FreePractice({ mode }: { mode: 'record' | 'import' }) {
             <h2>Transcripción</h2>
             {!transcript && (
               <div className="actions">
-                {whisperModel ? (
+                {whisperModel || ai.stt === 'servidor' ? (
                   <button
                     className="button secondary"
                     onClick={() => void transcribe()}
                     disabled={!!busy || !pcm}
                   >
-                    <Wand2 size={16} /> Transcribir con {managed(whisperModel)?.name}
+                    <Wand2 size={16} /> Transcribir con{' '}
+                    {ai.stt === 'servidor' ? `servidor ${ai.sttServer.model}` : managed(whisperModel!)?.name}
                   </button>
                 ) : (
                   <p className="caption">

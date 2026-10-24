@@ -24,13 +24,15 @@ export type AiSettings = {
   profile: Profile;
   assign: { conversacion: string; evaluacion: string; embeddings: string };
   stt: SttEngine;
+  /** Revisión humana del texto antes de enviarlo al interlocutor y al evaluador. */
+  reviewTranscripts: boolean;
   tts: TtsEngine;
   /** Voces del navegador que se procesan en línea (Google, Microsoft). Desactivado por privacidad. */
   allowOnlineVoices: boolean;
   /** Voz Piper preferida por género. */
   piper: { f: string; m: string };
   ttsServer: { baseUrl: string; model: string; voices: string };
-  sttServer: { baseUrl: string; model: string };
+  sttServer: { baseUrl: string; model: string; vocabulary: string };
   vision: boolean;
   bench: Record<string, Bench>;
   lastUsed: Record<string, string>;
@@ -47,11 +49,12 @@ export const DEFAULT_AI: AiSettings = {
   profile: 'equilibrado',
   assign: { conversacion: '', evaluacion: '', embeddings: '' },
   stt: 'escrito',
+  reviewTranscripts: true,
   tts: 'sistema',
   allowOnlineVoices: false,
   piper: { f: 'piper-es_AR-daniela-high', m: 'piper-es_MX-claude-high' },
   ttsServer: { baseUrl: 'http://localhost:8880/v1', model: 'tts-1', voices: '' },
-  sttServer: { baseUrl: 'http://localhost:8000/v1', model: 'whisper-1' },
+  sttServer: { baseUrl: 'http://localhost:8000/v1', model: 'whisper-1', vocabulary: '' },
   vision: true,
   bench: {},
   lastUsed: {},

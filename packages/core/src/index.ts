@@ -17,7 +17,7 @@ export const SegmentSchema = z
   );
 export type Segment = z.infer<typeof SegmentSchema>;
 export const TranscriptSchema = z.object({
-  source: z.enum(['manual', 'whisper-local']),
+  source: z.enum(['manual', 'whisper-local', 'stt-server']),
   language: z.string(),
   model: z.string().nullable(),
   revision: z.number().int().positive(),

@@ -1,4 +1,4 @@
-import { MAX_DURATION_SECONDS, type AudioMetrics } from '@oratoria/core';
+import { MAX_DURATION_SECONDS, TranscriptSchema, type AudioMetrics } from '@oratoria/core';
 import { checkAudioFile } from '@oratoria/audio';
 export { checkAudioFile } from '@oratoria/audio';
 import {
@@ -114,6 +114,58 @@ export class WhisperTranscriber implements Transcriber {
       return { ...transcript, model: this.model };
     } finally {
       signal.removeEventListener('abort', abort);
+    }
+  }
+}
+
+/** Grabaciones importadas/libres con el mismo servidor elegido para las prácticas guiadas. */
+export class ServerTranscriber implements Transcriber {
+  constructor(private cfg: { baseUrl: string; model: string; vocabulary?: string }) {}
+  async transcribe(
+    pcm: Float32Array,
+    _language: string,
+    signal: AbortSignal,
+    progress: (p: TranscriptionProgress) => void,
+  ) {
+    validateTranscriptionInput(pcm);
+    signal.throwIfAborted();
+    const { ServerStt } = await import('./voice/stt');
+    const texts: string[] = [];
+    let failure = '';
+    const stt = new ServerStt(this.cfg, {
+      onFinal: (text) => texts.push(text),
+      onError: (message) => {
+        failure = message;
+      },
+    });
+    const abort = () => stt.stop();
+    signal.addEventListener('abort', abort, { once: true });
+    stt.setListening(true, 0);
+    try {
+      const size = 16000 * 20;
+      for (let i = 0; i < pcm.length; i += size) {
+        signal.throwIfAborted();
+        progress({
+          phase: 'processing',
+          message: `Transcribiendo con ${this.cfg.model}: tramo ${Math.floor(i / size) + 1} de ${Math.ceil(pcm.length / size)}…`,
+        });
+        stt.feed(pcm.subarray(i, i + size), 16000, i / 16000);
+        await stt.flush();
+        signal.throwIfAborted();
+        if (failure) throw new Error(failure);
+      }
+      // Esta API no da tiempos por palabra: no fabrica intervalos para el texto reconocido.
+      return TranscriptSchema.parse({
+        source: 'stt-server',
+        language: 'es',
+        model: this.cfg.model,
+        revision: 1,
+        segments: [{ id: crypto.randomUUID(), text: texts.join(' '), start: null, end: null }],
+        updatedAt: new Date().toISOString(),
+      });
+    } finally {
+      signal.removeEventListener('abort', abort);
+      stt.stop();
     }
   }
 }

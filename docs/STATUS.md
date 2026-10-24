@@ -1,4 +1,6 @@
-> **Corrección de voz y transcripción:** consulta [CORRECCION-VOZ](CORRECCION-VOZ.md) para el incremento sobre `df74b2a`: revisión de bucles, evaluación por bloques y Piper por fragmentos cortos.
+> **Transcripción y Turbo:** consulta [TRANSCRIPCION](TRANSCRIPCION.md) para el incremento sobre `04e18bd`: preparación de audio, prueba de micrófono, revisión y servidor opcional. [LOCAL/NUBE](ARQUITECTURA-LOCAL-NUBE.md) analiza los tiempos adjuntos y las alternativas por función.
+>
+> **Corrección de voz y transcripción:** consulta [CORRECCION-VOZ](CORRECCION-VOZ.md) para el incremento anterior sobre `df74b2a`: revisión de bucles, evaluación por bloques y Piper por fragmentos cortos.
 >
 > **Modernización incremental:** consulta [MODERNIZACION](MODERNIZACION.md) para la implementación sobre `9fe3ad1`, los resultados nuevos y sus límites. El estado 0.3.0 de abajo se conserva como referencia histórica.
 

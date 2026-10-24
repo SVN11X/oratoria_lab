@@ -33,6 +33,7 @@ import { visionInstalled } from './vision';
 import { Avatar, type AvatarHandle } from './Avatar';
 import { makeTts, voiceSpec, STT_TEXT, TTS_TEXT } from './engines';
 import { PRESETS, applyPreset, usePractice, setupFor, type PracticeSetup } from './store';
+import { SttCheck } from './SttCheck';
 
 type Check = { ok: boolean | null; title: string; text: ReactNode };
 const HumanCommittee = lazy(() => import('./HumanCommittee').then((m) => ({ default: m.HumanCommittee })));
@@ -54,6 +55,7 @@ export function Setup({
   const ai = useAi();
   const [checks, setChecks] = useState<Check[]>([]);
   const [preset, setPreset] = useState('');
+  const [testingMic, setTestingMic] = useState(false);
   const previewHandles = useRef(new Map<string, AvatarHandle>());
   useEffect(() => {
     let alive = true;
@@ -691,6 +693,7 @@ export function Setup({
           )}
         </div>
         <aside className="setup-aside">
+          {setup.inputMode === 'voz' && <SttCheck onBusyChange={setTestingMic} />}
           <section className="panel">
             <h2>Antes de empezar</h2>
             <ul className="checklist">
@@ -711,10 +714,19 @@ export function Setup({
               </Link>
               .
             </p>
+            {setup.inputMode === 'voz' && (
+              <Toggle
+                checked={ai.reviewTranscripts}
+                onChange={(reviewTranscripts) => ai.update({ reviewTranscripts })}
+                title="Revisar cada respuesta transcrita"
+              >
+                Puedes corregirla antes de que afecte las preguntas y la evaluación.
+              </Toggle>
+            )}
             <button
               className="button primary"
               style={{ width: '100%', marginTop: 12 }}
-              disabled={!canStart}
+              disabled={!canStart || testingMic}
               onClick={onStart}
             >
               <Play size={17} /> Entrar a la simulación

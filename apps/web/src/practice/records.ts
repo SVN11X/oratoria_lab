@@ -25,7 +25,14 @@ export type PracticeRecord = {
   report: DefenseReport;
   evaluation: EvaluationResult;
   exercises: Exercise[];
-  engines: { llm: string | null; evaluator: string | null; stt: string; tts: string; vision: boolean };
+  engines: {
+    llm: string | null;
+    evaluator: string | null;
+    stt: string;
+    sttModel?: string;
+    tts: string;
+    vision: boolean;
+  };
   docNames: string[];
   media: { type: string; bytes: number } | null;
   goal: string;

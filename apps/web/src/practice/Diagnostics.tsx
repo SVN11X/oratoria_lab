@@ -22,6 +22,12 @@ export function Diagnostics({ report }: { report: DiagnosticReport }) {
         Tiempos en ms; velocidad en tokens/s. Una celda vacía indica que no se midió. p50/p95 usan los turnos
         medidos de esta sesión.
       </p>
+      <p className="caption">
+        «Transcripción final» mide solo lo que faltaba al cerrar el turno. «Reconocimiento de todos los
+        fragmentos» acumula el trabajo realizado también mientras hablabas; en servidor incluye la ida y
+        vuelta HTTP. Divídelo por «Audio enviado al reconocedor» para comparar el tiempo de procesamiento por
+        segundo de audio. La captura, el reconocimiento y la voz pueden solaparse.
+      </p>
       <div style={{ overflowX: 'auto' }}>
         <table>
           <thead>

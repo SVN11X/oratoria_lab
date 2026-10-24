@@ -10,6 +10,7 @@ for (const action of ['corrected', 'confirmed', 'retry'] as const)
   test(`revisión de transcripción: ${action}, conservación del original y tiempo oral`, async ({ page }) => {
     await presetAi(page, {
       stt: 'servidor',
+      reviewTranscripts: false,
       sttServer: { baseUrl: 'http://localhost:9999/v1', model: 'prueba' },
       tts: 'texto',
       useLlm: false,

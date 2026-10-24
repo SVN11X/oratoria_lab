@@ -4,6 +4,8 @@ Plataforma gratuita para entrenar conversaciones, con foco en la **defensa de te
 
 Estado real de cada función y de cada prueba: [docs/STATUS.md](docs/STATUS.md).
 
+Transcripción, prueba de micrófono y servidor opcional de Whisper Large v3 Turbo: [TRANSCRIPCION](docs/TRANSCRIPCION.md). Diagnóstico y opciones por función: [LOCAL/NUBE](docs/ARQUITECTURA-LOCAL-NUBE.md).
+
 ## Qué puedes hacer
 
 - **Prácticas guiadas**: defensa de tesis, entrevista laboral, presentación profesional, debate académico, exposición educativa y conversación difícil. Todas comparten el mismo motor conversacional.

@@ -23,7 +23,8 @@ import { downloadBlob, exportSession } from '@oratoria/export';
 import { managed } from '@oratoria/model-manager';
 import { bestWhisper } from '../practice/engines';
 import { PageHead, Metric, Alert, Empty, Chart, AudioPlayer, Confirm } from '../components';
-import { processAudio, WhisperTranscriber } from '../services';
+import { processAudio, WhisperTranscriber, ServerTranscriber } from '../services';
+import { useAi } from '../ai/settings';
 import { usePreferences, useSessions } from '../state';
 import { BackupExport } from '../BackupControls';
 export function SessionPage() {
@@ -31,6 +32,7 @@ export function SessionPage() {
   return <SessionView key={id} id={id ?? ''} />;
 }
 function SessionView({ id }: { id: string }) {
+  const ai = useAi();
   const [session, setSession] = useState<SessionData | null>(null),
     [blob, setBlob] = useState<Blob | null>(null),
     [loading, setLoading] = useState(true);
@@ -177,7 +179,7 @@ function SessionView({ id }: { id: string }) {
     setReplaceTranscript(false);
     setBusy(true);
     setError('');
-    setStatus('Preparando audio para Whisper…');
+    setStatus('Preparando audio para transcribir…');
     abort.current = new AbortController();
     try {
       const { pcm } = await processAudio(
@@ -186,17 +188,18 @@ function SessionView({ id }: { id: string }) {
         session.source === 'microphone',
         abort.current.signal,
       );
-      const transcript = await new WhisperTranscriber(installed ?? 'whisper-tiny').transcribe(
-        pcm,
-        'es',
-        abort.current.signal,
-        (p) => {
-          if (alive.current) setStatus(p.message);
-        },
-      );
+      const transcriber =
+        ai.stt === 'servidor'
+          ? new ServerTranscriber(ai.sttServer)
+          : new WhisperTranscriber(installed ?? 'whisper-tiny');
+      const transcript = await transcriber.transcribe(pcm, 'es', abort.current.signal, (p) => {
+        if (alive.current) setStatus(p.message);
+      });
       transcript.revision = (session.transcript?.revision ?? 0) + 1;
       if (!transcript.segments.some((s) => s.text.trim()))
-        throw new Error('Whisper no reconoció texto. Escucha el audio y prueba una transcripción manual.');
+        throw new Error(
+          'El reconocedor no devolvió texto. Escucha el audio y prueba una transcripción manual.',
+        );
       await persist({ ...session, transcript, evaluation: null, speechFeedback: null });
       if (alive.current) {
         setSegments(transcript.segments);
@@ -465,7 +468,7 @@ function SessionView({ id }: { id: string }) {
                 <h2>{session.transcript ? 'Revisa tu transcripción' : 'Añade una transcripción'}</h2>
               </div>
               {blob &&
-                (installed ? (
+                (installed || ai.stt === 'servidor' ? (
                   <button
                     className="button secondary"
                     onClick={() =>
@@ -473,7 +476,10 @@ function SessionView({ id }: { id: string }) {
                     }
                     disabled={busy}
                   >
-                    <Sparkles size={17} /> Transcribir con {managed(installed)?.name ?? 'Whisper'}
+                    <Sparkles size={17} /> Transcribir con{' '}
+                    {ai.stt === 'servidor'
+                      ? `servidor ${ai.sttServer.model}`
+                      : (managed(installed!)?.name ?? 'Whisper')}
                   </button>
                 ) : (
                   <Link className="button secondary" to="/settings/models">
@@ -483,7 +489,7 @@ function SessionView({ id }: { id: string }) {
             </div>
             <p className="caption">
               {session.transcript
-                ? `${session.transcript.source === 'whisper-local' ? 'Whisper local' : 'Texto manual'} · revisión ${session.transcript.revision}.`
+                ? `${session.transcript.source === 'whisper-local' ? 'Whisper local' : session.transcript.source === 'stt-server' ? 'Servidor STT' : 'Texto manual'} · revisión ${session.transcript.revision}.`
                 : 'Sin texto, no se calculan palabras ni muletillas.'}{' '}
               La edición manual es independiente de IA. Las marcas de tiempo son opcionales y deben
               corresponder al audio.
