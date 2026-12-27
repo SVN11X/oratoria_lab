@@ -144,7 +144,12 @@ export class MediaSensors {
       options.onLive,
     );
     await engine.context.resume();
-    if (options.onPcm) await engine.startCapture(options.onPcm);
+    try {
+      if (options.onPcm) await engine.startCapture(options.onPcm);
+    } catch (error) {
+      await engine.stop();
+      throw error;
+    }
     engine.timer = setInterval(() => engine.frame(), 100);
     engine.liveTimer = setInterval(() => engine.emit(), 400);
     return { engine, warning };

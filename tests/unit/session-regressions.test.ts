@@ -187,9 +187,13 @@ it('la captura local entrega un fragmento al llegar una pausa sin esperar al fin
   const onFinal = vi.fn();
   const stt = new ServerStt({ baseUrl: 'http://localhost:9999/v1', model: 'prueba' }, { onFinal });
   stt.setListening(true, 0);
-  stt.feed(new Float32Array(16000 * 4).fill(0.03), 16000, 0);
-  stt.feed(new Float32Array(16000 * 0.7), 16000, 4);
-  await stt.flush();
+  stt.feed(
+    Float32Array.from({ length: 16000 * 4 }, (_, i) => 0.03 * Math.sin((2 * Math.PI * 200 * i) / 16000)),
+    16000,
+    0,
+  );
+  stt.feed(new Float32Array(16000 * 1.3), 16000, 4);
+  await vi.waitFor(() => expect(onFinal).toHaveBeenCalled());
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(onFinal).toHaveBeenCalledWith('Texto reconocido.', 0);
 });
@@ -205,7 +209,11 @@ it('detener el reconocimiento descarta resultados tardíos del turno cancelado',
   const onFinal = vi.fn();
   const stt = new ServerStt({ baseUrl: 'http://localhost:9999/v1', model: 'prueba' }, { onFinal });
   stt.setListening(true, 0);
-  stt.feed(new Float32Array(16000).fill(0.05), 16000, 0);
+  stt.feed(
+    Float32Array.from({ length: 16000 }, (_, i) => 0.05 * Math.sin((2 * Math.PI * 200 * i) / 16000)),
+    16000,
+    0,
+  );
   const pending = stt.flush();
   await vi.waitFor(() => expect(resolve).toBeTypeOf('function'));
   stt.stop();

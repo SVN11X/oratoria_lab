@@ -1,4 +1,7 @@
 node_modules/
+/.venv-stt/
+/local-models/
+__pycache__/
 dist/
 target/
 playwright-report/

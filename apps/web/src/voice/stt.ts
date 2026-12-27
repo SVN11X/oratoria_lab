@@ -1,5 +1,6 @@
-import { downmixAndResample, rms } from '@oratoria/audio';
+import { downmixAndResample } from '@oratoria/audio';
 import { basePath } from '../services';
+import { prepareSpeech, SpeechBuffer } from './speech-audio';
 
 /** Recibe el texto reconocido con el segundo de práctica en que comenzó. */
 export type SttHandlers = {
@@ -7,9 +8,11 @@ export type SttHandlers = {
   onInterim?: (text: string) => void;
   onError?: (message: string) => void;
   onBusy?: (busy: boolean) => void;
+  onNotice?: (message: string) => void;
 };
 export interface Stt {
   readonly id: string;
+  readonly model?: string;
   readonly label: string;
   /** El texto o el audio salen del equipo (reconocimiento del navegador). */
   readonly online: boolean;
@@ -22,6 +25,8 @@ export interface Stt {
   flush(): Promise<void>;
   /** Alimenta audio PCM (solo motores locales). */
   feed?(frame: Float32Array, sampleRate: number, t: number): void;
+  /** Acumulados por fragmento; incluyen el procesamiento durante la captura, no solo flush(). */
+  takeMetrics?(): { recognitionMs: number; recognitionQueueMs: number; recognitionAudioMs: number };
   stop(): void;
 }
 
@@ -195,78 +200,73 @@ abstract class ChunkedStt implements Stt {
   abstract readonly label: string;
   readonly online = false;
   readonly live = false;
-  private frames: Float32Array[] = [];
-  private rate = 48000;
-  private samples = 0;
-  private quiet = 0;
-  private startedAt = 0;
+  private buffer = new SpeechBuffer((pcm, rate, t) => this.enqueue({ pcm, rate, t, epoch: this.epoch }));
   private listening = false;
   private queue: Promise<void> = Promise.resolve();
   private busy = 0;
   private epoch = 0;
+  private metrics = { recognitionMs: 0, recognitionQueueMs: 0, recognitionAudioMs: 0 };
   constructor(protected h: SttHandlers) {}
   protected abstract transcribe(pcm16k: Float32Array): Promise<string>;
   start() {}
   setListening(on: boolean, t: number) {
-    if (on && !this.listening) this.startedAt = t;
-    if (!on && this.listening) this.cut();
+    void t;
+    if (on && !this.listening) this.takeMetrics();
+    if (!on && this.listening) this.buffer.flush();
     this.listening = on;
   }
   feed(frame: Float32Array, sampleRate: number, t: number) {
     if (!this.listening) return;
-    if (!this.samples) this.startedAt = t;
-    this.rate = sampleRate;
-    this.frames.push(frame);
-    this.samples += frame.length;
-    this.quiet = rms(frame) < 0.006 ? this.quiet + frame.length : 0;
-    const sec = this.samples / this.rate;
-    // Transcribe pausas desde 4 s y limita el audio pendiente a 16 s por fragmento.
-    if ((sec >= 4 && this.quiet / this.rate >= 0.65) || sec >= 16) this.cut();
+    this.buffer.push(frame, sampleRate, t);
   }
-  private cut() {
-    if (!this.samples) return;
-    const all = new Float32Array(this.samples);
-    let o = 0;
-    for (const f of this.frames) {
-      all.set(f, o);
-      o += f.length;
-    }
-    const job: Job = { pcm: all, t: this.startedAt, rate: this.rate, epoch: this.epoch };
-    this.frames = [];
-    this.samples = 0;
-    this.quiet = 0;
-    if (rms(all) < 0.004) return;
+  private enqueue(job: Job) {
+    const queuedAt = performance.now();
     this.busy++;
     this.h.onBusy?.(true);
     this.queue = this.queue.then(async () => {
       try {
         if (job.epoch !== this.epoch) return;
-        const pcm = downmixAndResample([job.pcm], job.rate, 16000);
-        const text = (await this.transcribe(pcm)).replace(/\[[^\]]*\]|\([^)]*\)/g, '').trim();
-        if (text && job.epoch === this.epoch) this.h.onFinal(text, job.t);
+        const audio = prepareSpeech(downmixAndResample([job.pcm], job.rate, 16000));
+        if (!audio) return;
+        this.metrics.recognitionQueueMs += performance.now() - queuedAt;
+        this.metrics.recognitionAudioMs += audio.pcm.length / 16;
+        if (audio.lowLevel)
+          this.h.onNotice?.(
+            'La señal del micrófono llega baja. Acércalo o revisa su nivel de entrada; la app amplifica solo la copia usada para transcribir.',
+          );
+        // Conserva literalmente lo reconocido, incluso paréntesis y corchetes de contenido técnico.
+        const at = performance.now();
+        const text = (await this.transcribe(audio.pcm)).trim();
+        if (job.epoch === this.epoch) this.metrics.recognitionMs += performance.now() - at;
+        if (text && job.epoch === this.epoch) this.h.onFinal(text, job.t + audio.offsetSec);
       } catch (error) {
-        this.h.onError?.(error instanceof Error ? error.message : 'Falló la transcripción.');
+        if (job.epoch === this.epoch)
+          this.h.onError?.(error instanceof Error ? error.message : 'Falló la transcripción.');
       } finally {
         if (--this.busy === 0) this.h.onBusy?.(false);
       }
     });
   }
   async flush() {
-    this.cut();
+    this.buffer.flush();
     await this.queue;
+  }
+  takeMetrics() {
+    const result = this.metrics;
+    this.metrics = { recognitionMs: 0, recognitionQueueMs: 0, recognitionAudioMs: 0 };
+    return result;
   }
   stop() {
     this.epoch++;
     this.listening = false;
-    this.frames = [];
-    this.samples = 0;
+    this.buffer.reset();
   }
 }
 export class WhisperStt extends ChunkedStt {
   readonly id: string;
   readonly label = 'Whisper en este equipo';
   constructor(
-    private model: string,
+    readonly model: string,
     h: SttHandlers,
   ) {
     super(h);
@@ -310,11 +310,14 @@ export function wav16(pcm: Float32Array, rate = 16000): Blob {
 export class ServerStt extends ChunkedStt {
   readonly id = 'servidor';
   readonly label = 'Servidor de transcripción local';
+  readonly model: string;
+  private controller = new AbortController();
   constructor(
-    private cfg: { baseUrl: string; model: string },
+    private cfg: { baseUrl: string; model: string; vocabulary?: string },
     h: SttHandlers,
   ) {
     super(h);
+    this.model = cfg.model;
   }
   protected async transcribe(pcm: Float32Array) {
     const form = new FormData();
@@ -322,12 +325,23 @@ export class ServerStt extends ChunkedStt {
     form.append('model', this.cfg.model);
     form.append('language', 'es');
     form.append('response_format', 'json');
+    if (this.cfg.vocabulary?.trim()) form.append('prompt', this.cfg.vocabulary.trim());
     const r = await fetch(`${this.cfg.baseUrl.replace(/\/+$/, '')}/audio/transcriptions`, {
       method: 'POST',
       body: form,
       credentials: 'omit',
+      signal: this.controller.signal,
     });
-    if (!r.ok) throw new Error(`El servidor de transcripción respondió ${r.status}.`);
+    if (!r.ok) {
+      const body = (await r.json().catch(() => null)) as { detail?: unknown } | null;
+      throw new Error(
+        `El servidor de transcripción respondió ${r.status}.${typeof body?.detail === 'string' ? ` ${body.detail.slice(0, 300)}` : ''}`,
+      );
+    }
     return ((await r.json()) as { text?: string }).text ?? '';
+  }
+  stop() {
+    super.stop();
+    this.controller.abort();
   }
 }

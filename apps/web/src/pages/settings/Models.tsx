@@ -1188,6 +1188,12 @@ function FunctionsPanel() {
           {ai.stt.startsWith('whisper') && !whisperInstalled(ai.stt) && (
             <span className="caption">Instálalo abajo, en «Modelos administrados por Oratoria Lab».</span>
           )}
+          {ai.stt === 'whisper-tiny' && (
+            <span className="caption">
+              Tiny prioriza rapidez. Para español técnico recomendamos probar Whisper Small; Base consume
+              menos. La prueba de micrófono antes de practicar permite comparar el audio con el texto.
+            </span>
+          )}
         </Card>
         <Card title={FUNCTION_TEXT.tts.name} what={FUNCTION_TEXT.tts.what}>
           <label className="field">
@@ -1494,6 +1500,21 @@ function ServersPanel() {
           y Kokoro-FastAPI o LocalAI (voz). Deben exponer una API compatible con OpenAI y ejecutarse en tu
           equipo.
         </p>
+        <p className="caption">
+          Whisper Large v3 Turbo se puede ejecutar con el servidor incluido en <code>tools/stt</code>. Primero
+          instala y arranca ese servidor según <code>docs/TRANSCRIPCION.md</code>. Este botón solo configura
+          la conexión.
+        </p>
+        <button
+          className="button secondary"
+          onClick={() => {
+            const chosen = { ...stt, baseUrl: 'http://127.0.0.1:8000/v1', model: 'large-v3-turbo' };
+            setStt(chosen);
+            ai.update({ stt: 'servidor', sttServer: chosen });
+          }}
+        >
+          Usar Large v3 Turbo local
+        </button>
         <div className="form-grid">
           <label className="field">
             Transcripción: dirección base
@@ -1512,6 +1533,21 @@ function ServersPanel() {
               onBlur={() => ai.update({ sttServer: stt })}
               spellCheck={false}
             />
+          </label>
+          <label className="field">
+            Términos para reconocer (opcional)
+            <textarea
+              rows={2}
+              maxLength={400}
+              value={stt.vocabulary}
+              onChange={(event) => setStt({ ...stt, vocabulary: event.target.value })}
+              onBlur={() => ai.update({ sttServer: stt })}
+              placeholder="ROS 2, LiDAR, SLAM, odometría"
+            />
+            <span className="caption">
+              Pistas de vocabulario para el servidor. Escribe solo nombres y términos; comprueba el resultado
+              con tu audio.
+            </span>
           </label>
           <label className="field">
             Voz: dirección base

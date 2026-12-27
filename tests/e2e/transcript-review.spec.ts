@@ -10,6 +10,7 @@ for (const action of ['corrected', 'confirmed', 'retry'] as const)
   test(`revisión de transcripción: ${action}, conservación del original y tiempo oral`, async ({ page }) => {
     await presetAi(page, {
       stt: 'servidor',
+      reviewTranscripts: false,
       sttServer: { baseUrl: 'http://localhost:9999/v1', model: 'prueba' },
       tts: 'texto',
       useLlm: false,
@@ -63,6 +64,8 @@ for (const action of ['corrected', 'confirmed', 'retry'] as const)
     await page.getByRole('button', { name: 'Entrar a la simulación' }).click();
     await expect(page.getByRole('button', { name: 'Terminé mi respuesta' })).toBeVisible({ timeout: 30000 });
     await expect(page.getByText('Hablando', { exact: true })).toBeVisible();
+    // La app descarta menos de 0,16 s de voz: en una máquina lenta el clic llegaba antes que el audio.
+    await page.waitForTimeout(1000);
     await page.getByRole('button', { name: 'Terminé mi respuesta' }).click();
     const review = page.getByLabel('Revisa la transcripción antes de enviarla');
     await expect(review).toHaveValue(original.trim());
@@ -71,6 +74,7 @@ for (const action of ['corrected', 'confirmed', 'retry'] as const)
     if (action === 'retry') {
       await page.getByRole('button', { name: 'Volver a responder' }).click();
       await expect(page.getByText('Hablando', { exact: true })).toBeVisible();
+      await page.waitForTimeout(1000);
       await page.getByRole('button', { name: 'Terminé mi respuesta' }).click();
     } else {
       if (action === 'corrected') await review.fill(corrected);

@@ -1,6 +1,9 @@
 export const TIMING_LABELS = {
   captureMs: 'Captura de respuesta',
   transcriptionMs: 'Transcripción final',
+  recognitionMs: 'Reconocimiento de todos los fragmentos',
+  recognitionQueueMs: 'Cola de reconocimiento',
+  recognitionAudioMs: 'Audio enviado al reconocedor',
   reviewMs: 'Revisión de la transcripción',
   ragMs: 'Recuperación documental',
   contextMs: 'Preparación de contexto',

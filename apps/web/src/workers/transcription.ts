@@ -1,6 +1,7 @@
 import { env, pipeline } from '@huggingface/transformers';
 import { MODEL_CACHE, verifyModel } from '@oratoria/model-manager';
 import { errorMessage } from '@oratoria/core';
+import { speechDecodeOptions } from '../voice/speech-audio';
 self.onmessage = async (event: MessageEvent<{ pcm: Float32Array; base: string; language: string }>) => {
   try {
     const { pcm, base, language } = event.data;
@@ -43,11 +44,9 @@ self.onmessage = async (event: MessageEvent<{ pcm: Float32Array; base: string; l
       message: 'Transcribiendo en este dispositivo. La duración depende del equipo.',
     });
     const result = await transcriber(pcm, {
+      ...speechDecodeOptions(pcm.length / 16000),
       language,
-      task: 'transcribe',
       return_timestamps: true,
-      chunk_length_s: 30,
-      stride_length_s: 5,
     });
     self.postMessage({ result });
     await transcriber.dispose();

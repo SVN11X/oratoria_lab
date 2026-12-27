@@ -5,16 +5,18 @@
  */
 import { env, pipeline } from '@huggingface/transformers';
 import { managed, managedKey, verifyManaged } from '@oratoria/model-manager';
+import { speechDecodeOptions } from './speech-audio';
 
-type Asr = (
+type Asr = ((
   pcm: Float32Array,
   o: Record<string, unknown>,
-) => Promise<{ text?: string } | { text?: string }[]>;
+) => Promise<{ text?: string } | { text?: string }[]>) & { dispose(): Promise<void> };
 let asr: Promise<Asr> | null = null,
   loaded = '';
 
 async function load(modelId: string, base: string): Promise<Asr> {
   if (asr && loaded === modelId) return asr;
+  if (asr) await (await asr).dispose();
   loaded = modelId;
   asr = (async () => {
     const m = managed(modelId);
@@ -49,10 +51,8 @@ async function load(modelId: string, base: string): Promise<Asr> {
   return asr;
 }
 
-self.onmessage = async (
-  e: MessageEvent<{ id: number; model: string; base: string; pcm?: Float32Array; timestamps?: boolean }>,
-) => {
-  const { id, model, base, pcm, timestamps } = e.data;
+type Request = { id: number; model: string; base: string; pcm?: Float32Array; timestamps?: boolean };
+async function handle({ id, model, base, pcm, timestamps }: Request) {
   try {
     const run = await load(model, base);
     if (!pcm) {
@@ -61,21 +61,13 @@ self.onmessage = async (
     }
     if (timestamps) {
       const result = await run(pcm, {
-        language: 'spanish',
-        task: 'transcribe',
+        ...speechDecodeOptions(pcm.length / 16000),
         return_timestamps: true,
-        chunk_length_s: 30,
-        stride_length_s: 5,
       });
       self.postMessage({ id, ok: true, result: Array.isArray(result) ? result[0] : result });
       return;
     }
-    const r = await run(pcm, {
-      language: 'spanish',
-      task: 'transcribe',
-      chunk_length_s: 30,
-      stride_length_s: 5,
-    });
+    const r = await run(pcm, speechDecodeOptions(pcm.length / 16000));
     const text = (Array.isArray(r) ? r.map((x) => x.text ?? '').join(' ') : (r.text ?? '')).trim();
     self.postMessage({ id, ok: true, text });
   } catch (error) {
@@ -87,4 +79,9 @@ self.onmessage = async (
       error: error instanceof Error ? error.message : 'Falló la transcripción local.',
     });
   }
+}
+// Precarga, inferencia y cambio de modelo comparten memoria WASM: nunca se ejecutan a la vez.
+let queue = Promise.resolve();
+self.onmessage = (e: MessageEvent<Request>) => {
+  queue = queue.then(() => handle(e.data));
 };
