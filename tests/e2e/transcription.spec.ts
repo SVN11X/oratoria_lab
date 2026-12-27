@@ -115,6 +115,8 @@ test('revisa una frase sin bucles antes de evaluarla y conserva el modelo STT y 
   await page.getByLabel('Título de la tesis').fill('Prueba de transcripción técnica');
   await page.getByRole('button', { name: 'Entrar a la simulación' }).click();
   await expect(page.getByText('Hablando', { exact: true })).toBeVisible({ timeout: 30000 });
+  // El micrófono suena también durante la pregunta: la respuesta empieza cuando aparece el botón.
+  await expect(page.getByRole('button', { name: 'Terminé mi respuesta' })).toBeVisible({ timeout: 30000 });
   // La app descarta menos de 0,16 s de voz: en una máquina lenta el clic llegaba antes que el audio.
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: 'Terminé mi respuesta' }).click();
