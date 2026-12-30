@@ -1,0 +1,25 @@
+# The content of each image. The style and the icons live in SVN11X/standards. Never edit an SVG by hand.
+# From a clone of standards: python scripts/diagrams.py build --folder ../oratoria_lab/docs/images
+
+diagrams:
+  practice:
+    format: steps
+    title: {es: "¿Cómo es una práctica?", en: "What is a practice like?"}
+    alt:
+      es: "Cargas tu documento, una comisión simulada te pregunta y recibes un informe con ejercicios."
+      en: "You load your document, a simulated committee asks you questions and you get a report with exercises."
+    cards:
+      - {role: neutral, icon: document, es: ["Tu documento", "tesis o láminas"], en: ["Your document", "thesis or slides"]}
+      - {role: person, icon: team, es: ["Preguntas", "tú respondes"], en: ["Questions", "you answer"]}
+      - {role: ok, icon: approved, es: ["Informe", "con ejercicios"], en: ["Report", "with exercises"]}
+
+  local:
+    format: compare
+    title: {es: "¿Qué hace cada parte?", en: "What does each part do?"}
+    alt:
+      es: "El navegador guarda tus sesiones, Ollama puede dar voz propia a la comisión y Whisper puede pasar tu voz a texto."
+      en: "The browser keeps your sessions, Ollama can give the committee its own words and Whisper can turn your speech into text."
+    cards:
+      - {role: neutral, icon: web, es: ["Navegador", "guarda tus sesiones"], en: ["Browser", "keeps your sessions"]}
+      - {role: work, icon: ai, es: ["Ollama", "redacta las preguntas"], en: ["Ollama", "writes the questions"]}
+      - {role: work, icon: audio, es: ["Whisper", "pasa tu voz a texto"], en: ["Whisper", "turns speech to text"]}
