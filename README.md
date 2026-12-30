@@ -21,12 +21,12 @@ También sirve para una entrevista de trabajo, un debate, una exposición o una 
 
 ## Palabras que vas a encontrar
 
-| Palabra | Qué significa |
-| --- | --- |
-| Comisión | El grupo de personas simuladas que te hace preguntas. |
+| Palabra      | Qué significa                                                        |
+| ------------ | -------------------------------------------------------------------- |
+| Comisión     | El grupo de personas simuladas que te hace preguntas.                |
 | Modelo de IA | Un archivo que permite a tu computador escribir o entender lenguaje. |
-| Ollama | Un programa gratuito que ejecuta modelos de IA en tu computador. |
-| Whisper | Un modelo que convierte la voz en texto. |
+| Ollama       | Un programa gratuito que ejecuta modelos de IA en tu computador.     |
+| Whisper      | Un modelo que convierte la voz en texto.                             |
 
 ## Inicio rápido
 
@@ -52,13 +52,13 @@ Las notas de voz, mirada y postura son estimaciones para practicar. No juzgan a 
 
 ## Para profundizar
 
-| Si quieres | Lee |
-| --- | --- |
-| Ver todas las funciones, comandos y límites | [Referencia](docs/reference.md) |
-| Saber qué está probado y qué no | [Estado](docs/STATUS.md) |
-| Saber qué equipo necesitas | [Requisitos](docs/HARDWARE.md) |
-| Saber qué datos se guardan | [Privacidad](docs/PRIVACY.md) |
-| Entender el código | [Arquitectura](docs/ARCHITECTURE.md) |
+| Si quieres                                  | Lee                                  |
+| ------------------------------------------- | ------------------------------------ |
+| Ver todas las funciones, comandos y límites | [Referencia](docs/reference.md)      |
+| Saber qué está probado y qué no             | [Estado](docs/STATUS.md)             |
+| Saber qué equipo necesitas                  | [Requisitos](docs/HARDWARE.md)       |
+| Saber qué datos se guardan                  | [Privacidad](docs/PRIVACY.md)        |
+| Entender el código                          | [Arquitectura](docs/ARCHITECTURE.md) |
 
 ## Contribuir
 

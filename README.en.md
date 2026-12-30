@@ -21,12 +21,12 @@ It also works for a job interview, a debate, a class talk or a difficult convers
 
 ## Words you will find
 
-| Word | What it means |
-| --- | --- |
-| Committee | The group of simulated people who ask you questions. |
-| AI model | A file that lets your computer write or understand language. |
-| Ollama | A free program that runs AI models on your computer. |
-| Whisper | A model that turns speech into text. |
+| Word      | What it means                                                |
+| --------- | ------------------------------------------------------------ |
+| Committee | The group of simulated people who ask you questions.         |
+| AI model  | A file that lets your computer write or understand language. |
+| Ollama    | A free program that runs AI models on your computer.         |
+| Whisper   | A model that turns speech into text.                         |
 
 ## Quick start
 
@@ -54,13 +54,13 @@ The notes on voice, gaze and posture are estimates for practice. They do not jud
 
 The documents are in Spanish, and some have English names.
 
-| If you want to | Read |
-| --- | --- |
-| See every function, command and limit | [Reference](docs/reference.md) |
-| Know what is tested and what is not | [Status](docs/STATUS.md) |
-| Know what computer you need | [Requirements](docs/HARDWARE.md) |
-| Know what data is kept | [Privacy](docs/PRIVACY.md) |
-| Understand the code | [Architecture](docs/ARCHITECTURE.md) |
+| If you want to                        | Read                                 |
+| ------------------------------------- | ------------------------------------ |
+| See every function, command and limit | [Reference](docs/reference.md)       |
+| Know what is tested and what is not   | [Status](docs/STATUS.md)             |
+| Know what computer you need           | [Requirements](docs/HARDWARE.md)     |
+| Know what data is kept                | [Privacy](docs/PRIVACY.md)           |
+| Understand the code                   | [Architecture](docs/ARCHITECTURE.md) |
 
 ## Contributing
 
